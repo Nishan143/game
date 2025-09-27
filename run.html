@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alien Run Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(180deg,#000020,#000040);
+      font-family: sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: #000;
+    }
+    #score, #highScore {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #fff;
+    }
+    #highScore {
+      top: 40px;
+      font-size: 1.2rem;
+      color: #ffd700;
+    }
+    #restartBtn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      background-color: #7c3aed;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+    }
+    #restartBtn:hover {
+      background-color: #6d28d9;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Score: 0</div>
+  <div id="highScore">High Score: 0</div>
+  <canvas id="gameCanvas" width="600" height="300"></canvas>
+  <button id="restartBtn">Play Again</button>
+
+  <audio id="jumpSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+  <audio id="hitSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const highScoreEl = document.getElementById('highScore');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const jumpSound = document.getElementById('jumpSound');
+    const hitSound = document.getElementById('hitSound');
+
+    let player, aliens, frame, score, gameOver, highScore;
+
+    highScore = localStorage.getItem('alienRunHighScore') || 0;
+    highScoreEl.textContent = "High Score: " + highScore;
+
+    function init(){
+      player = { x:50, y:250, size:40, dy:0, jumping:false };
+      aliens = [];
+      frame = 0;
+      score = 0;
+      gameOver = false;
+      scoreEl.textContent = "Score: 0";
+      restartBtn.style.display = 'none';
+      update();
+    }
+
+    function drawPlayer(){
+      ctx.font = "40px Arial";
+      ctx.fillText("🏃‍♂️", player.x, player.y);
+    }
+
+    function drawAliens(){
+      ctx.font = "40px Arial";
+      aliens.forEach(a => ctx.fillText("👽", a.x, a.y));
+    }
+
+    function update(){
+      if(gameOver) return;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+      // Ground
+      ctx.fillStyle = "#228B22";
+      ctx.fillRect(0,280,canvas.width,20);
+
+      // Player physics
+      player.y += player.dy;
+      if(player.y > 250){
+        player.y = 250;
+        player.dy = 0;
+        player.jumping = false;
+      } else {
+        player.dy += 0.7;
+      }
+
+      // Draw player and aliens
+      drawPlayer();
+      drawAliens();
+
+      // Move aliens
+      aliens.forEach(a=>a.x -= 5);
+      if(frame % 120 === 0){
+        aliens.push({x:canvas.width, y:250});
+      }
+      aliens = aliens.filter(a => a.x > -50);
+
+      // Collision
+      aliens.forEach(a=>{
+        if(a.x < player.x+30 && a.x+30 > player.x && player.y > 210){
+          gameOver = true;
+          hitSound.play();
+          if(score > highScore){
+            highScore = score;
+            localStorage.setItem('alienRunHighScore', highScore);
+            highScoreEl.textContent = "High Score: " + highScore;
+          }
+          scoreEl.textContent = "Game Over! Final Score: " + score;
+          restartBtn.style.display = 'block';
+        }
+      });
+
+      // Score
+      score++;
+      scoreEl.textContent = "Score: " + score;
+
+      frame++;
+      if(!gameOver) requestAnimationFrame(update);
+    }
+
+    function jump(){
+      if(!player.jumping){
+        player.dy = -14;
+        player.jumping = true;
+        jumpSound.play();
+      }
+    }
+
+    document.addEventListener('keydown', e=>{ if(e.code === 'Space') jump(); });
+    document.addEventListener('touchstart', jump);
+
+    restartBtn.addEventListener('click', ()=>{ init(); });
+
+    init();
+  </script>
+  <a href="index.html"><button>previous Game</button></a>
+</body>
+</html>
